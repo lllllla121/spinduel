@@ -1,0 +1,13 @@
+{
+  "name": "spinduel",
+  "version": "1.0.0",
+  "description": "1v1 roulette party game: 7 random mini-games, quick match or private room codes.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
