@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Spinduel — 1v1 Roulette</title>
+  <meta name="description" content="Spin the wheel, face a random opponent or a friend, and win 7 mini-games: rare answers, word duel, perfect circle, beat battle, name the logo, draw from memory and reaction time." />
+  <meta name="theme-color" content="#0a0a18" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div class="grid"></div></div>
+
+  <header class="topbar">
+    <a class="brand" href="/" id="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#29e3ff"/></linearGradient></defs>
+        <circle cx="20" cy="20" r="18" fill="none" stroke="url(#bm)" stroke-width="3"/>
+        <g class="brand-spin">
+          <path d="M20 20 L20 4 A16 16 0 0 1 33.9 12 Z" fill="#ff4fd8"/>
+          <path d="M20 20 L33.9 12 A16 16 0 0 1 33.9 28 Z" fill="#7c5cff"/>
+          <path d="M20 20 L33.9 28 A16 16 0 0 1 20 36 Z" fill="#29e3ff"/>
+          <path d="M20 20 L20 36 A16 16 0 0 1 6.1 28 Z" fill="#ffd23f"/>
+          <path d="M20 20 L6.1 28 A16 16 0 0 1 6.1 12 Z" fill="#3dff9a"/>
+          <path d="M20 20 L6.1 12 A16 16 0 0 1 20 4 Z" fill="#ff6b3d"/>
+        </g>
+        <circle cx="20" cy="20" r="5" fill="#0a0a18" stroke="#fff" stroke-width="2"/>
+      </svg>
+      <span class="brand-word">SPIN<b>DUEL</b></span>
+    </a>
+    <div class="top-right">
+      <span class="pill online"><i class="dot"></i><span id="online">—</span> online</span>
+      <button class="icon-btn" id="mute" title="Sound on/off" aria-label="Toggle sound">🔊</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="screen active" id="scr-home">
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">1v1 · ROULETTE · 7 GAMES</span>
+          <h1>Spin the wheel.<br /><span class="grad">Beat whoever's across.</span></h1>
+          <p class="lede">Every round the roulette picks a random mini‑game. First to <b>3 round wins</b> takes the duel. Play a stranger or send a friend your code.</p>
+        </div>
+
+        <div class="card profile">
+          <label class="lbl" for="name">Your name</label>
+          <input id="name" class="input" maxlength="16" placeholder="Player" autocomplete="off" />
+          <div class="lbl">Pick an avatar</div>
+          <div class="avatars" id="avatars"></div>
+
+          <button class="btn primary xl" id="btn-quick"><span class="btn-ico">🎲</span> Play random opponent</button>
+          <div class="split">
+            <button class="btn" id="btn-create"><span class="btn-ico">🔒</span> Create private room</button>
+            <form class="join" id="join-form">
+              <input id="join-code" class="input code-input" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" />
+              <button class="btn" type="submit">Join</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-title">On the wheel</h2>
+      <div class="modes-grid" id="modes-grid"></div>
+      <footer class="foot">Logos in “Name the Logo” come from the open <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a> library and belong to their owners. Mini-games are inspired by popular web games and aren't affiliated with them.</footer>
+    </section>
+
+    <!-- QUEUE -->
+    <section class="screen" id="scr-queue">
+      <div class="center-card card">
+        <div class="radar"><i></i><i></i><i></i><span id="queue-avatar">🦊</span></div>
+        <h2>Finding an opponent…</h2>
+        <p class="muted"><span id="queue-time">0:00</span> · Tip: share the site so the queue fills up faster</p>
+        <button class="btn ghost" id="btn-cancel-queue">Cancel</button>
+      </div>
+    </section>
+
+    <!-- PRIVATE ROOM -->
+    <section class="screen" id="scr-room">
+      <div class="center-card card">
+        <span class="eyebrow">PRIVATE ROOM</span>
+        <div class="room-code" id="room-code">····</div>
+        <p class="muted">Send this code to a friend, or share the invite link.</p>
+        <div class="row">
+          <button class="btn" id="btn-copy-code">Copy code</button>
+          <button class="btn primary" id="btn-copy-link">Copy invite link</button>
+        </div>
+        <div class="waiting"><span class="dots"><i></i><i></i><i></i></span> Waiting for your opponent</div>
+        <button class="btn ghost" id="btn-cancel-room">Close room</button>
+      </div>
+    </section>
+
+    <!-- MATCH -->
+    <section class="screen" id="scr-match">
+      <div class="hud">
+        <div class="pcard me" id="pc-me">
+          <div class="av" id="me-av">🦊</div>
+          <div class="pinfo"><div class="pname" id="me-name">You</div><div class="pips" id="me-pips"></div></div>
+          <div class="bubble" id="me-bubble"></div>
+        </div>
+        <div class="hud-mid">
+          <div class="round-lbl" id="round-lbl">Round 1</div>
+          <div class="mode-lbl" id="mode-lbl">Spinning…</div>
+        </div>
+        <div class="pcard opp" id="pc-opp">
+          <div class="pinfo"><div class="pname" id="opp-name">Opponent</div><div class="pips" id="opp-pips"></div></div>
+          <div class="av" id="opp-av">🐙</div>
+          <div class="bubble" id="opp-bubble"></div>
+        </div>
+      </div>
+      <div class="stage card" id="stage"></div>
+      <div class="emotes" id="emotes"></div>
+    </section>
+
+    <!-- END -->
+    <section class="screen" id="scr-end">
+      <div class="center-card card end-card">
+        <div class="end-emoji" id="end-emoji">🏆</div>
+        <h2 class="end-title" id="end-title">You win!</h2>
+        <div class="end-score" id="end-score">3 – 1</div>
+        <p class="muted" id="end-sub"></p>
+        <div class="row">
+          <button class="btn primary" id="btn-rematch">Rematch</button>
+          <button class="btn" id="btn-new">New opponent</button>
+          <button class="btn ghost" id="btn-home">Home</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="conn" id="conn" hidden>Connecting to server…</div>
+  <div class="toasts" id="toasts"></div>
+  <div class="confetti" id="confetti"></div>
+
+  <script src="/modes.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
