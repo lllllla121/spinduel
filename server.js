@@ -458,3 +458,4 @@ setInterval(() => {
 }, 10000).unref();
 
 server.listen(PORT, () => console.log(`Spinduel running on http://localhost:${PORT}`));
+const EXTRA = require('./lib/modes2'); MODES.push(...EXTRA.names); Object.assign(IMPL, EXTRA.create({ send, ev, toOpp, roundStart, endRound, later, compare, both, num, rnd, pickN, shuffle })); FORCE.splice(0, FORCE.length, ...(process.env.FORCE_MODES || '').split(',').filter((m) => MODES.includes(m)));
