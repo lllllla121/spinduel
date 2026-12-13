@@ -4,7 +4,7 @@
   const { MODE_INFO, MODES, esc, h, sfx } = SD;
   const AVATARS = ['🦊', '🐙', '🐸', '🦄', '🐼', '🐯', '🤖', '👾', '🐲', '🦈', '🐧', '🦉', '🐵', '🍕', '🌵', '👻'];
   const EMOTES = ['👋', '😂', '😮', '😤', '🔥', '🫡', 'GG'];
-  const MODE_ORDER = ['rare', 'wordle', 'circle', 'beat', 'logo', 'draw', 'react'];
+  const MODE_ORDER = SD.MODE_ORDER || ['rare', 'wordle', 'circle', 'beat', 'logo', 'draw', 'react'];
 
   const S = {
     ws: null, connected: false, me: { id: 0, name: '', avatar: '🦊' }, opp: null,
@@ -196,11 +196,12 @@
       g.strokeStyle = 'rgba(10,10,24,.9)'; g.lineWidth = 3; g.stroke();
       g.save(); g.translate(cx, cy); g.rotate(mid);
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = '34px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-      g.save(); g.translate(R * 0.74, 0); g.rotate(Math.PI / 2); g.fillText(info.icon, 0, 0); g.restore();
-      g.fillStyle = '#fff'; g.font = '800 17px "Bricolage Grotesque", sans-serif';
+      const many = n > 9;
+      g.font = (many ? '22px' : '34px') + ' system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+      g.save(); g.translate(R * (many ? 0.84 : 0.74), 0); g.rotate(Math.PI / 2); g.fillText(info.icon, 0, 0); g.restore();
+      g.fillStyle = '#fff'; g.font = many ? '800 13px "Bricolage Grotesque", sans-serif' : '800 17px "Bricolage Grotesque", sans-serif';
       g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 6;
-      g.translate(R * 0.45, 0); g.fillText(info.short || info.name, 0, 0);
+      g.translate(R * (many ? 0.56 : 0.45), 0); g.fillText(info.short || info.name, 0, 0);
       g.restore();
       // bulbs
       const bx = cx + Math.cos(a0) * (R + 6), by = cy + Math.sin(a0) * (R + 6);
