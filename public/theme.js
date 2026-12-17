@@ -34,6 +34,22 @@
   const css = `
   /* ---------- picker ---------- */
   .theme-wrap{position:relative}
+  @property --tb-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+  .theme-btn{position:relative;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px 0 11px;border-radius:999px;cursor:pointer;font:700 14px var(--body);color:#fff;white-space:nowrap;
+    border:2px solid transparent;background:linear-gradient(#16163a,#16163a) padding-box,conic-gradient(from var(--tb-a),#29e3ff,#ff4fd8,#ffd23f,#3dff9a,#29e3ff) border-box;
+    box-shadow:0 0 18px rgba(255,79,216,.4);animation:tbSpin 3.5s linear infinite;transition:transform .15s,box-shadow .15s}
+  .theme-btn:hover{transform:translateY(-1px) scale(1.04);box-shadow:0 0 28px rgba(255,79,216,.65)}
+  @keyframes tbSpin{to{--tb-a:360deg}}
+  .theme-btn .tb-ico{font-size:18px;display:inline-block;animation:tbWiggle 2.8s ease-in-out infinite}
+  @keyframes tbWiggle{0%,78%,100%{transform:rotate(0)}84%{transform:rotate(-16deg) scale(1.15)}90%{transform:rotate(12deg) scale(1.15)}96%{transform:rotate(-5deg)}}
+  .theme-btn .tb-new{position:absolute;top:-8px;right:-8px;font:800 9px var(--mono);font-style:normal;letter-spacing:.06em;padding:2px 5px;border-radius:6px;background:#ffd23f;color:#0a0a18;box-shadow:0 2px 8px rgba(0,0,0,.45);animation:tbPop 1.4s ease-in-out infinite}
+  @keyframes tbPop{50%{transform:scale(1.15)}}
+  .theme-btn.seen .tb-new{display:none}
+  html[data-theme=aero] .theme-btn{color:#063a5c;background:linear-gradient(#fff,#e9f7ff) padding-box,conic-gradient(from var(--tb-a),#0a96da,#21b04b,#ffd23f,#3dc6ff,#0a96da) border-box;box-shadow:0 4px 16px rgba(0,110,190,.35)}
+  html[data-theme=y2k] .theme-btn{background:linear-gradient(#0b0d1f,#0b0d1f) padding-box,conic-gradient(from var(--tb-a),#5ee7ff,#ff5ec4,#b6ff3b,#9b7bff,#5ee7ff) border-box}
+  html[data-theme=shadow] .theme-btn{background:linear-gradient(#0e0b13,#0e0b13) padding-box,conic-gradient(from var(--tb-a),#a897ff,#d1245e,#d9ac52,#6b42c2,#a897ff) border-box;box-shadow:0 0 18px rgba(209,36,94,.35)}
+  @media (max-width:420px){.theme-btn{padding:0 11px 0 9px;font-size:13px}}
+  @media (prefers-reduced-motion:reduce){.theme-btn,.theme-btn .tb-ico,.theme-btn .tb-new{animation:none}}
   .theme-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:60;min-width:210px;padding:8px;border-radius:16px;background:#14142b;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.55);display:none}
   .theme-menu.open{display:block;animation:themeIn .18s ease}
   @keyframes themeIn{from{opacity:0;transform:translateY(-6px)}}
@@ -155,13 +171,17 @@
     const bar = document.querySelector('.top-right');
     if (!bar || bar.querySelector('.theme-wrap')) return;
     const wrap = document.createElement('div'); wrap.className = 'theme-wrap';
-    wrap.innerHTML = `<button class="icon-btn" id="theme-btn" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false">🎨</button>
+    let seen = false; try { seen = !!localStorage.getItem('sd-theme-seen'); } catch (e) { /* ignore */ }
+    wrap.innerHTML = `<button class="theme-btn${seen ? ' seen' : ''}" id="theme-btn" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false"><span class="tb-ico">🎨</span><span class="tb-txt">Themes</span><i class="tb-new">NEW</i></button>
       <div class="theme-menu" role="menu"><div class="tm-h">THEME</div>${THEMES.map((t) => `<button role="menuitemradio" data-t="${t.id}"><span class="sw" style="background:${t.sw}"></span>${t.icon} ${t.name}</button>`).join('')}</div>`;
     const mute = bar.querySelector('#mute');
     bar.insertBefore(wrap, mute || null);
     const btn = wrap.querySelector('#theme-btn'), menu = wrap.querySelector('.theme-menu');
     const close = () => { menu.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); };
-    btn.addEventListener('click', (e) => { e.stopPropagation(); const o = menu.classList.toggle('open'); btn.setAttribute('aria-expanded', String(o)); });
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation(); const o = menu.classList.toggle('open'); btn.setAttribute('aria-expanded', String(o));
+      btn.classList.add('seen'); try { localStorage.setItem('sd-theme-seen', '1'); } catch (err) { /* ignore */ }
+    });
     menu.addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; store.set(b.dataset.t); apply(b.dataset.t); close(); });
     document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) close(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
