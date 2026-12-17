@@ -143,7 +143,7 @@
     // slot-machine reel
     const list = []; for (let i = 0; i < 26; i++) list.push(m.games[(i + Math.floor(Math.random() * m.games.length)) % m.games.length]);
     list.push(m.game);
-    $('#stage').innerHTML = `<div class="reel"><div class="charlie-wrap small"><span class="charlie">FOR CHARLIE</span></div><div class="reel-win"><div class="reel-strip" id="strip">${list.map((g) => `<div class="reel-item"><i>${MODE_INFO[g].icon}</i>${MODE_INFO[g].name}</div>`).join('')}</div></div><div class="muted">The reel decides…</div></div>`;
+    $('#stage').innerHTML = `<div class="reel"><div class="reel-win"><div class="reel-strip" id="strip">${list.map((g) => `<div class="reel-item"><i>${MODE_INFO[g].icon}</i>${MODE_INFO[g].name}</div>`).join('')}</div></div><div class="muted">The reel decides…</div></div>`;
     const strip = $('#strip'), H = 120, end = (list.length - 1) * H, DUR = 2600, t0 = performance.now();
     let lastIdx = -1;
     sfx.whoosh && sfx.whoosh();
