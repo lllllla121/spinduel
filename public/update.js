@@ -1,8 +1,8 @@
 /* Spinduel — "what's new" pop-up shown when someone opens the site.
    Shows once per browser for each update. Change UPDATE_ID to show it again after a future update. */
 (function () {
-  const UPDATE_ID = 'update-23-games';
-  const NEW_GAMES = [['🧩', 'Block Drop Battle'], ['⚽', 'Penalty Shootout'], ['🔴', 'Simon Says'], ['💀', 'Hangman Duel'], ['🔵', 'Connect 4 Blitz'], ['🌍', 'Pin the City'], ['🍉', 'Fruit Slash']];
+  const UPDATE_ID = 'update-themes-party';
+  const NEW_GAMES = [['🎨', 'Themes'], ['🎉', 'Party Mode (up to 8)'], ['🧠', 'Smarter Krillion'], ['💀', 'Hangman needs real words']];
 
   try { if (localStorage.getItem('sd-seen-update') === UPDATE_ID) return; } catch (e) { /* storage blocked: just show it */ }
 
@@ -17,6 +17,7 @@
   .upd-list span{padding:6px 11px;border-radius:99px;font-size:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);opacity:0;animation:updIn .4s ease forwards}
   .upd-x{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
   .upd-card .btn{width:100%}
+  .upd-card .upd-theme{margin-top:10px}
   @keyframes updFade{from{opacity:0}} @keyframes updPop{from{opacity:0;transform:scale(.8) translateY(20px)}}
   @keyframes updGlow{to{background-position:300% 0}} @keyframes updBounce{50%{transform:translateY(-8px) rotate(6deg)}}
   @keyframes updIn{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
@@ -31,9 +32,10 @@
         <button class="upd-x" aria-label="Close">✕</button>
         <span class="upd-badge">NEW UPDATE</span>
         <div class="upd-emoji">🎉</div>
-        <h2 class="upd-title" id="upd-title">Welcum to knew updat hope u enjoi</h2>
+        <h2 class="upd-title" id="upd-title">vary knew updait, hope ets gud, half phun</h2>
         <div class="upd-list">${NEW_GAMES.map(([i, n], k) => `<span style="animation-delay:${0.25 + k * 0.07}s">${i} ${n}</span>`).join('')}</div>
         <button class="btn primary xl upd-go">Let's go!</button>
+        <button class="btn upd-theme">🎨 Pick a theme</button>
       </div>`;
     document.body.appendChild(back);
     const close = () => {
@@ -45,6 +47,7 @@
     const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter') close(); };
     back.querySelector('.upd-go').addEventListener('click', close);
     back.querySelector('.upd-x').addEventListener('click', close);
+    back.querySelector('.upd-theme').addEventListener('click', () => { close(); setTimeout(() => { const t = document.querySelector('#theme-btn'); if (t) t.click(); }, 260); });
     back.addEventListener('click', (e) => { if (e.target === back) close(); });
     document.addEventListener('keydown', onKey);
     setTimeout(() => back.querySelector('.upd-go').focus(), 50);
