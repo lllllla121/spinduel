@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Party Mode — Spinduel</title>
+  <meta name="description" content="Spinduel Party Mode: up to 8 players, a new mini-game every round, most points wins." />
+  <meta name="theme-color" content="#0a0a18" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/party.css" />
+</head>
+<body class="party-page">
+  <div class="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div class="grid"></div></div>
+
+  <header class="topbar">
+    <a class="brand" href="/" title="Back to 1v1">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#29e3ff"/></linearGradient></defs>
+        <circle cx="20" cy="20" r="18" fill="none" stroke="url(#bm)" stroke-width="3"/>
+        <g class="brand-spin">
+          <path d="M20 20 L20 4 A16 16 0 0 1 33.9 12 Z" fill="#ff4fd8"/>
+          <path d="M20 20 L33.9 12 A16 16 0 0 1 33.9 28 Z" fill="#7c5cff"/>
+          <path d="M20 20 L33.9 28 A16 16 0 0 1 20 36 Z" fill="#29e3ff"/>
+          <path d="M20 20 L20 36 A16 16 0 0 1 6.1 28 Z" fill="#ffd23f"/>
+          <path d="M20 20 L6.1 28 A16 16 0 0 1 6.1 12 Z" fill="#3dff9a"/>
+          <path d="M20 20 L6.1 12 A16 16 0 0 1 20 4 Z" fill="#ff6b3d"/>
+        </g>
+        <circle cx="20" cy="20" r="5" fill="#0a0a18" stroke="#fff" stroke-width="2"/>
+      </svg>
+      <span class="brand-word">SPIN<b>DUEL</b></span>
+      <span class="pill party-pill">🎉 PARTY</span>
+    </a>
+    <div class="top-right">
+      <a class="btn ghost" href="/">← 1v1 mode</a>
+      <button class="icon-btn" id="mute" title="Sound on/off" aria-label="Toggle sound">🔊</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="screen active" id="scr-home">
+      <div class="party-hero">
+        <div class="charlie-wrap"><span class="charlie">FOR CHARLIE</span></div>
+        <h1 class="party-title">Party <span class="grad">Mode</span></h1>
+        <p class="lede">2–8 players in one room. Every round the reel picks a mini-game and <b>everyone plays at once</b>. 1st place gets 10 points, 2nd gets 7, 3rd gets 5… most points at the end wins.</p>
+      </div>
+      <div class="card profile party-card">
+        <label class="lbl" for="name">Your name</label>
+        <input id="name" class="input" maxlength="16" placeholder="Player" autocomplete="off" />
+        <div class="lbl">Pick an avatar</div>
+        <div class="avatars" id="avatars"></div>
+        <button class="btn primary xl" id="btn-create"><span class="btn-ico">🎉</span> Start a party</button>
+        <form class="join party-join" id="join-form">
+          <input id="join-code" class="input code-input" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" />
+          <button class="btn" type="submit">Join party</button>
+        </form>
+      </div>
+      <h2 class="section-title">Party games</h2>
+      <div class="party-games" id="party-games"></div>
+    </section>
+
+    <!-- LOBBY -->
+    <section class="screen" id="scr-lobby">
+      <div class="lobby card">
+        <div class="charlie-wrap small"><span class="charlie">FOR CHARLIE</span></div>
+        <span class="eyebrow">PARTY CODE</span>
+        <div class="room-code" id="room-code">····</div>
+        <div class="row">
+          <button class="btn" id="btn-copy-code">Copy code</button>
+          <button class="btn primary" id="btn-copy-link">Copy invite link</button>
+        </div>
+        <div class="lobby-count" id="lobby-count">1 / 8 players</div>
+        <div class="lobby-players" id="lobby-players"></div>
+        <div class="lobby-host" id="lobby-host">
+          <div class="lbl">Rounds</div>
+          <div class="seg" id="rounds"><button data-n="3">3</button><button data-n="5">5</button><button data-n="7">7</button><button data-n="9">9</button></div>
+          <button class="btn primary xl" id="btn-start">Start party</button>
+        </div>
+        <div class="lobby-wait" id="lobby-wait"><span class="dots"><i></i><i></i><i></i></span> Waiting for the host to start · <b id="rounds-lbl">5</b> rounds</div>
+        <button class="btn ghost" id="btn-leave">Leave party</button>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section class="screen" id="scr-game">
+      <div class="game-head">
+        <div class="round-lbl" id="round-lbl">Round 1 / 5</div>
+        <div class="mode-lbl" id="mode-lbl">Spinning…</div>
+      </div>
+      <div class="game-grid">
+        <div class="stage card" id="stage"></div>
+        <aside class="board card" id="board"></aside>
+      </div>
+      <div class="emotes" id="emotes"></div>
+    </section>
+
+    <!-- END -->
+    <section class="screen" id="scr-end">
+      <div class="end-wrap card">
+        <div class="charlie-wrap small"><span class="charlie">FOR CHARLIE</span></div>
+        <h2 class="end-title" id="end-title">Party over!</h2>
+        <div class="podium" id="podium"></div>
+        <div class="final-list" id="final-list"></div>
+        <div class="row">
+          <button class="btn primary" id="btn-again">Back to lobby</button>
+          <a class="btn ghost" href="/">1v1 mode</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="conn" id="conn" hidden>Connecting to server…</div>
+  <div class="toasts" id="toasts"></div>
+  <div class="confetti" id="confetti"></div>
+
+  <script src="/modes.js"></script>
+  <script src="/modes2.js"></script>
+  <script src="/modes3.js"></script>
+  <script src="/party.js"></script>
+</body>
+</html>
