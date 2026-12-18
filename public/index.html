@@ -7,11 +7,18 @@
   <meta name="description" content="Spin the wheel, face a random opponent or a friend, and win 23 mini-games, from pong and block-drop battles to wiki races and penalty shootouts." />
   <meta name="theme-color" content="#0a0a18" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Spinduel" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/party.css" />
+  <link rel="stylesheet" href="/extras.css" />
   <script src="/theme.js"></script>
 </head>
 <body>
@@ -51,6 +58,7 @@
         </div>
 
         <div class="card profile">
+          <button class="lvl-chip" id="lvl-chip" type="button" title="Your level and stats"></button>
           <label class="lbl" for="name">Your name</label>
           <input id="name" class="input" maxlength="16" placeholder="Player" autocomplete="off" />
           <div class="lbl">Pick an avatar</div>
@@ -65,6 +73,10 @@
             </form>
           </div>
           <a class="party-link" href="/party.html"><span class="btn"><span class="btn-ico">🎉</span> Party Mode <small>up to 8 players</small></span></a>
+          <div class="split extra-row">
+            <button class="btn" id="btn-practice"><span class="btn-ico">🎯</span> Practice a game</button>
+            <button class="btn install-btn" type="button" hidden><span class="btn-ico">📲</span> Install app</button>
+          </div>
         </div>
       </div>
 
@@ -79,6 +91,11 @@
         <div class="radar"><i></i><i></i><i></i><span id="queue-avatar">🦊</span></div>
         <h2>Finding an opponent…</h2>
         <p class="muted"><span id="queue-time">0:00</span> · Tip: share the site so the queue fills up faster</p>
+        <div class="bot-offer" id="bot-offer" hidden>
+          <p>Nobody around right now?</p>
+          <button class="btn primary" id="btn-bot"><span class="btn-ico">🤖</span> Play a bot instead</button>
+          <small class="muted">Bot duels give half XP. You can keep waiting too.</small>
+        </div>
         <button class="btn ghost" id="btn-cancel-queue">Cancel</button>
       </div>
     </section>
@@ -127,8 +144,10 @@
         <h2 class="end-title" id="end-title">You win!</h2>
         <div class="end-score" id="end-score">3 – 1</div>
         <p class="muted" id="end-sub"></p>
+        <div id="end-xp"></div>
         <div class="row">
           <button class="btn primary" id="btn-rematch">Rematch</button>
+          <button class="btn" id="btn-share">📤 Share</button>
           <button class="btn" id="btn-new">New opponent</button>
           <button class="btn ghost" id="btn-home">Home</button>
         </div>
@@ -143,6 +162,7 @@
   <script src="/modes.js"></script>
   <script src="/modes2.js"></script>
   <script src="/modes3.js"></script>
+  <script src="/extras.js"></script>
   <script src="/app.js"></script>
   <script src="/update.js"></script>
 </body>
