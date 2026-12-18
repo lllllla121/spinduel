@@ -1,0 +1,19 @@
+{
+  "name": "Spinduel — 1v1 Roulette",
+  "short_name": "Spinduel",
+  "description": "Spin the wheel and beat whoever's across in 23 mini-games. 1v1 or party mode.",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0a18",
+  "theme_color": "#0a0a18",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Party Mode", "url": "/party.html", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
