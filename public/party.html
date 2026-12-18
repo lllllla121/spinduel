@@ -7,11 +7,16 @@
   <meta name="description" content="Spinduel Party Mode: up to 8 players, a new mini-game every round, most points wins." />
   <meta name="theme-color" content="#0a0a18" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Spinduel" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/party.css" />
+  <link rel="stylesheet" href="/extras.css" />
   <script src="/theme.js"></script>
 </head>
 <body class="party-page">
@@ -46,7 +51,7 @@
     <section class="screen active" id="scr-home">
       <div class="party-hero">
         <h1 class="party-title">Party <span class="grad">Mode</span></h1>
-        <p class="lede">2–8 players in one room. Every round the reel picks a mini-game and <b>everyone plays at once</b>. 1st place gets 10 points, 2nd gets 7, 3rd gets 5… most points at the end wins.</p>
+        <p class="lede">2–8 players in one room. Every round the reel picks a mini-game and <b>everyone plays at once</b>. 1st place gets 10 points, 2nd gets 7, 3rd gets 5… most points at the end wins. Play solo or in <b>Red vs Blue teams</b>.</p>
       </div>
       <div class="card profile party-card">
         <label class="lbl" for="name">Your name</label>
@@ -74,12 +79,23 @@
         </div>
         <div class="lobby-count" id="lobby-count">1 / 8 players</div>
         <div class="lobby-players" id="lobby-players"></div>
+        <div class="lobby-teams" id="lobby-teams" hidden></div>
         <div class="lobby-host" id="lobby-host">
-          <div class="lbl">Rounds</div>
-          <div class="seg" id="rounds"><button data-n="3">3</button><button data-n="5">5</button><button data-n="7">7</button><button data-n="9">9</button></div>
+          <div class="host-row">
+            <div><div class="lbl">Rounds</div><div class="seg" id="rounds"><button data-n="3">3</button><button data-n="5">5</button><button data-n="7">7</button><button data-n="9">9</button></div></div>
+            <div><div class="lbl">Mode</div><div class="seg" id="team-seg"><button data-t="0">Free-for-all</button><button data-t="1">🔴 Teams 🔵</button></div></div>
+          </div>
+          <div class="lbl">Games on the reel <small class="muted" id="pool-count"></small> <button class="link-btn" id="pool-all" type="button">all on</button></div>
+          <div class="pool" id="pool"></div>
           <button class="btn primary xl" id="btn-start">Start party</button>
         </div>
-        <div class="lobby-wait" id="lobby-wait"><span class="dots"><i></i><i></i><i></i></span> Waiting for the host to start · <b id="rounds-lbl">5</b> rounds</div>
+        <div class="lobby-wait" id="lobby-wait"><span class="dots"><i></i><i></i><i></i></span> Waiting for the host to start · <b id="rounds-lbl">5</b> rounds<span id="mode-lbl-wait"></span></div>
+        <div class="pool view" id="pool-view"></div>
+        <div class="lobby-chat">
+          <div class="react-bar" id="react-bar"></div>
+          <div class="chat-log" id="chat-log"><div class="chat-empty muted">Say hi to the party 👋</div></div>
+          <form class="chat-form" id="chat-form"><input id="chat-in" class="input" maxlength="120" placeholder="Chat with the party…" autocomplete="off" /><button class="btn" type="submit">Send</button></form>
+        </div>
         <button class="btn ghost" id="btn-leave">Leave party</button>
       </div>
     </section>
@@ -101,8 +117,10 @@
     <section class="screen" id="scr-end">
       <div class="end-wrap card">
         <h2 class="end-title" id="end-title">Party over!</h2>
+        <div class="team-final" id="team-final" hidden></div>
         <div class="podium" id="podium"></div>
         <div class="final-list" id="final-list"></div>
+        <div id="party-xp"></div>
         <div class="row">
           <button class="btn primary" id="btn-again">Back to lobby</button>
           <a class="btn ghost" href="/">1v1 mode</a>
@@ -118,6 +136,7 @@
   <script src="/modes.js"></script>
   <script src="/modes2.js"></script>
   <script src="/modes3.js"></script>
+  <script src="/extras.js"></script>
   <script src="/party.js"></script>
 </body>
 </html>
