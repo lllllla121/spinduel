@@ -1,8 +1,9 @@
 /* Spinduel — "what's new" pop-up shown when someone opens the site.
    Shows once per browser for each update. Change UPDATE_ID to show it again after a future update. */
 (function () {
-  const UPDATE_ID = 'update-themes-party';
-  const NEW_GAMES = [['🎨', 'Themes'], ['🎉', 'Party Mode (up to 8)'], ['🧠', 'Smarter Krillion'], ['💀', 'Hangman needs real words']];
+  const UPDATE_ID = 'update-bots-levels';
+  const NEW_GAMES = [['🤖', 'Bot opponents'], ['🏅', 'Levels & stats'], ['🎯', 'Practice any game'], ['🚫', 'Ban a game'], ['⚡', 'Chaos rounds'], ['📤', 'Share your win'],
+    ['🔁', 'Rejoin after a disconnect'], ['🎉', 'Party: teams, chat & 8 more games'], ['📲', 'Install as an app']];
 
   try { if (localStorage.getItem('sd-seen-update') === UPDATE_ID) return; } catch (e) { /* storage blocked: just show it */ }
 
@@ -35,7 +36,7 @@
         <h2 class="upd-title" id="upd-title">vary knew updait, hope ets gud, half phun</h2>
         <div class="upd-list">${NEW_GAMES.map(([i, n], k) => `<span style="animation-delay:${0.25 + k * 0.07}s">${i} ${n}</span>`).join('')}</div>
         <button class="btn primary xl upd-go">Let's go!</button>
-        <button class="btn upd-theme">🎨 Pick a theme</button>
+        <button class="btn upd-theme">🎯 Try practice mode</button>
       </div>`;
     document.body.appendChild(back);
     const close = () => {
@@ -47,7 +48,7 @@
     const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter') close(); };
     back.querySelector('.upd-go').addEventListener('click', close);
     back.querySelector('.upd-x').addEventListener('click', close);
-    back.querySelector('.upd-theme').addEventListener('click', () => { close(); setTimeout(() => { const t = document.querySelector('#theme-btn'); if (t) t.click(); }, 260); });
+    back.querySelector('.upd-theme').addEventListener('click', () => { close(); setTimeout(() => { const t = document.querySelector('#btn-practice'); if (t) t.click(); }, 260); });
     back.addEventListener('click', (e) => { if (e.target === back) close(); });
     document.addEventListener('keydown', onKey);
     setTimeout(() => back.querySelector('.upd-go').focus(), 50);
