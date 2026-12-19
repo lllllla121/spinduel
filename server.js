@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const { attach } = require('./lib/ws');
 const D = require('./lib/data');
+const { cleanName } = require('./lib/filter');
+const ICONS = require('./lib/icons');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
@@ -11,6 +13,9 @@ const WIN_TARGET = Number(process.env.WIN_TARGET) || 3;   // first to 3 round wi
 const MAX_ROUNDS = Number(process.env.MAX_ROUNDS) || 9;
 const SPIN_MS = 8000;          // wheel spin + mode intro before a round starts
 const RESULT_MS = 6500;        // time the round result is shown
+const BAN_MS = 12000;          // each player bans one game before the first spin
+const AWAY_MS = 30000;         // how long a disconnected player's seat is kept for them
+const CHAOS = ['double', 'quake', 'disco', 'blur', 'tiny']; // chaos round twists (see public/extras.js)
 
 const MODES = ['rare', 'wordle', 'circle', 'beat', 'logo', 'draw', 'react'];
 
@@ -22,6 +27,7 @@ const MIME = {
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
+  if (ICONS[url]) { res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }); return res.end(ICONS[url]); }
   let file = path.normalize(path.join(PUBLIC, url === '/' ? 'index.html' : url));
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.stat(file, (err, st) => {
@@ -29,7 +35,7 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(file);
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
+      'Cache-Control': ext === '.html' || url === '/sw.js' ? 'no-cache' : 'public, max-age=300',
     });
     fs.createReadStream(file).pipe(res);
   });
@@ -51,7 +57,7 @@ function broadcast(room, obj) { room.players.forEach((p) => send(p, obj)); }
 function opp(room, p) { return room.players.find((x) => x !== p); }
 function ev(room, obj) { broadcast(room, { t: 'ev', ...obj }); }
 function toOpp(room, p, obj) { send(opp(room, p), { t: 'ev', ...obj }); }
-function pub(p) { return { id: p.id, name: p.name, avatar: p.avatar }; }
+function pub(p) { return { id: p.id, name: p.name, avatar: p.avatar, lvl: p.lvl || 0, bot: !!p.bot }; }
 
 function later(room, ms, fn) {
   const t = setTimeout(() => { if (!room.dead) fn(); }, ms);
@@ -68,7 +74,8 @@ function makeCode() {
 }
 
 function newRoom(isPrivate) {
-  const room = { code: makeCode(), private: isPrivate, players: [], score: {}, round: 0, bag: [], cur: null, timers: [], over: false, dead: false, rematch: new Set() };
+  const room = { code: makeCode(), private: isPrivate, players: [], score: {}, round: 0, bag: [], cur: null, timers: [], over: false, dead: false, rematch: new Set(),
+    target: WIN_TARGET, maxRounds: MAX_ROUNDS, spinMs: SPIN_MS, practice: null, bans: {}, phase: null, lastChaos: false };
   rooms.set(room.code, room);
   return room;
 }
@@ -77,23 +84,39 @@ function killRoom(room) {
   room.dead = true;
   clearTimers(room);
   rooms.delete(room.code);
-  room.players.forEach((p) => { if (p.room === room) p.room = null; });
+  room.players.forEach((p) => { if (p.room === room) p.room = null; if (p.bot) p.kill(); });
 }
 
 // ---------------------------------------------------------------- match flow
 function startMatch(room) {
   clearTimers(room);
-  room.score = {}; room.round = 0; room.bag = []; room.cur = null; room.over = false; room.rematch.clear();
+  room.score = {}; room.round = 0; room.bag = []; room.cur = null; room.over = false; room.rematch.clear(); room.bans = {}; room.lastChaos = false;
   room.players.forEach((p) => { room.score[p.id] = 0; });
-  room.players.forEach((p) => send(p, { t: 'matchStart', you: pub(p), opp: pub(opp(room, p)), target: WIN_TARGET, code: room.private ? room.code : null }));
-  later(room, 1800, () => nextRound(room));
+  room.players.forEach((p) => send(p, { t: 'matchStart', you: pub(p), opp: pub(opp(room, p)), target: room.target, code: room.private ? room.code : null, practice: room.practice }));
+  later(room, room.practice ? 600 : 1800, () => (room.practice || process.env.NO_BANS ? nextRound(room) : banPhase(room)));
 }
+
+// Before the first spin each player removes one game from the wheel for this match.
+function banPhase(room) {
+  room.phase = 'ban'; room.bans = {};
+  broadcast(room, { t: 'banPhase', modes: MODES, dur: BAN_MS });
+  later(room, BAN_MS + 300, () => endBans(room));
+}
+function endBans(room) {
+  if (room.phase !== 'ban') return;
+  room.phase = null;
+  broadcast(room, { t: 'bans', bans: room.bans });
+  later(room, 2800, () => nextRound(room));
+}
+const banned = (room) => Object.values(room.bans || {});
 
 const FORCE = (process.env.FORCE_MODES || '').split(',').filter((m) => MODES.includes(m)); // testing aid
 function pickMode(room) {
+  if (room.practice) return room.practice;
   if (FORCE.length) return FORCE[(room.round - 1) % FORCE.length];
   if (!room.bag.length) {
-    room.bag = shuffle(MODES.slice());
+    const out = banned(room);
+    room.bag = shuffle(MODES.filter((m) => !out.includes(m)));
     if (room.cur && room.bag[0] === room.cur.mode) room.bag.push(room.bag.shift()); // no back-to-back repeats
   }
   return room.bag.shift();
@@ -103,10 +126,14 @@ function nextRound(room) {
   if (room.over) return;
   room.round++;
   const mode = pickMode(room);
-  const cur = { mode, done: false, started: false, s: {} };
+  // Chaos rounds: from round 2, about 1 in 4 rounds gets a twist (never two in a row).
+  let chaos = null;
+  if (!room.practice && room.round >= 2 && !room.lastChaos && (process.env.CHAOS ? true : Math.random() < 0.25)) chaos = process.env.CHAOS && CHAOS.includes(process.env.CHAOS) ? process.env.CHAOS : CHAOS[rnd(CHAOS.length)];
+  room.lastChaos = !!chaos;
+  const cur = { mode, done: false, started: false, s: {}, chaos };
   room.cur = cur;
-  broadcast(room, { t: 'spin', round: room.round, mode, modes: MODES, spinMs: SPIN_MS });
-  later(room, SPIN_MS, () => { cur.started = true; IMPL[mode].start(room, cur); });
+  broadcast(room, { t: 'spin', round: room.round, mode, modes: MODES, spinMs: room.spinMs, bans: banned(room), chaos });
+  later(room, room.spinMs, () => { cur.started = true; IMPL[mode].start(room, cur); });
 }
 
 function roundStart(room, cur, payload, dur) {
@@ -116,11 +143,12 @@ function roundStart(room, cur, payload, dur) {
 function endRound(room, cur, winner, detail) {
   if (cur.done || room.cur !== cur) return;
   cur.done = true;
-  if (winner) room.score[winner]++;
-  broadcast(room, { t: 'roundEnd', mode: cur.mode, winner: winner || null, detail: detail || {}, score: room.score, round: room.round });
+  const worth = cur.chaos === 'double' ? 2 : 1;
+  if (winner) room.score[winner] += worth;
+  broadcast(room, { t: 'roundEnd', mode: cur.mode, winner: winner || null, detail: detail || {}, score: room.score, round: room.round, worth });
   const leader = Object.entries(room.score).sort((a, b) => b[1] - a[1]);
-  const champ = leader[0][1] >= WIN_TARGET ? leader[0][0] : null;
-  if (champ || room.round >= MAX_ROUNDS) {
+  const champ = leader[0][1] >= room.target ? leader[0][0] : null;
+  if (champ || room.round >= room.maxRounds) {
     const w = champ || (leader[0][1] > leader[1][1] ? leader[0][0] : null);
     later(room, RESULT_MS, () => {
       room.over = true;
@@ -358,6 +386,7 @@ const IMPL = {
 function leaveEverything(p, reason) {
   queue = queue.filter((x) => x !== p);
   const room = p.room;
+  if (p.awayTimer) { clearTimeout(p.awayTimer); p.awayTimer = null; p.away = false; }
   if (!room) return;
   p.room = null;
   const other = opp(room, p);
@@ -378,10 +407,38 @@ function onMessage(p, msg) {
   let m; try { m = JSON.parse(msg); } catch (e) { return; }
   if (!m || typeof m.t !== 'string') return;
   switch (m.t) {
-    case 'hello':
-      p.name = String(m.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || p.name;
+    case 'hello': {
+      const n = cleanName(m.name);
+      if (n === null) send(p, { t: 'nameRejected' });
+      else if (n) p.name = n;
       p.avatar = AVATARS.includes(m.avatar) ? m.avatar : p.avatar;
+      p.lvl = Math.max(0, Math.min(999, Math.floor(Number(m.lvl) || 0)));
       break;
+    }
+    case 'bot': {   // play a bot instead of waiting in the queue
+      if (p.room) return;
+      queue = queue.filter((x) => x !== p);
+      const room = newRoom(false);
+      joinRoom(room, p); joinRoom(room, BOTS.make());
+      break;
+    }
+    case 'practice': {   // one game of your choice against a practice bot, no score kept
+      if (!MODES.includes(m.mode)) return;
+      if (p.room) leaveEverything(p);
+      queue = queue.filter((x) => x !== p);
+      const room = newRoom(false);
+      room.practice = m.mode; room.target = 1; room.maxRounds = 1; room.spinMs = 6200;
+      joinRoom(room, p); joinRoom(room, BOTS.make(0.5));
+      break;
+    }
+    case 'ban': {
+      const room = p.room;
+      if (!room || room.phase !== 'ban' || room.bans[p.id] || !MODES.includes(m.mode)) return;
+      room.bans[p.id] = m.mode;
+      broadcast(room, { t: 'banned', from: p.id });
+      if (room.players.every((x) => room.bans[x.id])) later(room, 500, () => endBans(room));
+      break;
+    }
     case 'queue': {
       if (p.room) return;
       if (queue.includes(p)) return;
@@ -430,7 +487,7 @@ function onMessage(p, msg) {
     }
     case 'rematch': {
       const room = p.room;
-      if (!room || !room.over) return;
+      if (!room || !room.over || room.rematch.has(p.id)) return;
       room.rematch.add(p.id);
       broadcast(room, { t: 'rematchStatus', ready: [...room.rematch] });
       if (room.rematch.size === 2) startMatch(room);
@@ -439,17 +496,53 @@ function onMessage(p, msg) {
   }
 }
 
+// Bots answer through the same message handler as real players.
+const BOTS = require('./lib/bots')({ deliver: (bot, obj) => { try { onMessage(bot, JSON.stringify(obj)); } catch (e) { console.error('bot handler error', e); } }, MODES });
+const token = () => require('crypto').randomBytes(12).toString('hex');
+
+// Rejoin: a player who drops mid-match keeps their seat for AWAY_MS and can resume with their token.
+function tryResume(fresh, tok) {
+  const old = [...players.values()].find((x) => x.away && x.token && x.token === tok);
+  const room = old && old.room;
+  if (!old || !room || room.dead) return null;
+  clearTimeout(old.awayTimer); old.awayTimer = null; old.away = false;
+  old.ws = fresh.ws;
+  players.delete(fresh.id);
+  const other = opp(room, old), cur = room.cur;
+  send(old, { t: 'resumed', you: pub(old), opp: pub(other), score: room.score, target: room.target, round: room.round,
+    mode: cur ? cur.mode : null, inRound: !!(cur && cur.started && !cur.done), over: room.over, practice: room.practice, phase: room.phase });
+  send(other, { t: 'oppBack' });
+  return old;
+}
+
 attach(server, '/ws', (ws) => {
-  const p = { id: nextId++, ws, name: 'Player' + (100 + rnd(900)), avatar: AVATARS[rnd(AVATARS.length)], room: null, msgCount: 0, msgWindow: Date.now() };
+  let p = { id: nextId++, ws, name: 'Player' + (100 + rnd(900)), avatar: AVATARS[rnd(AVATARS.length)], room: null, msgCount: 0, msgWindow: Date.now(), token: token() };
   players.set(p.id, p);
-  send(p, { t: 'welcome', id: p.id, name: p.name, avatar: p.avatar, online: players.size });
+  send(p, { t: 'welcome', id: p.id, name: p.name, avatar: p.avatar, online: players.size, token: p.token });
   ws.on('message', (msg) => {
     const now = Date.now();
     if (now - p.msgWindow > 1000) { p.msgWindow = now; p.msgCount = 0; }
     if (++p.msgCount > 80) return; // flood guard
+    if (String(msg).startsWith('{"t":"resume"')) {
+      let m; try { m = JSON.parse(msg); } catch (e) { return; }
+      const old = !p.room && tryResume(p, String(m.token || ''));
+      if (old) p = old; else send(p, { t: 'resumeFail' });
+      return;
+    }
     try { onMessage(p, msg); } catch (e) { console.error('handler error', e); }
   });
-  ws.on('close', () => { leaveEverything(p, 'disconnected'); players.delete(p.id); });
+  ws.on('close', () => {
+    if (p.ws !== ws) return; // this seat was taken over by a newer connection
+    queue = queue.filter((x) => x !== p);
+    const room = p.room, other = room && opp(room, p);
+    if (room && !room.dead && !room.practice && other && (other.bot || (other.ws && other.ws.open && !other.away))) {
+      p.away = true;
+      send(other, { t: 'oppAway', secs: AWAY_MS / 1000 });
+      p.awayTimer = setTimeout(() => { p.away = false; leaveEverything(p, 'disconnected'); players.delete(p.id); }, AWAY_MS);
+      return;
+    }
+    leaveEverything(p, 'disconnected'); players.delete(p.id);
+  });
 });
 
 setInterval(() => {
